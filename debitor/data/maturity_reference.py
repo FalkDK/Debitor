@@ -1,11 +1,11 @@
 """Explicit maturity coverage; issuer final coupon dates stay labelled as proxies."""
 import pandas as pd
-from pathlib import Path
+from debitor.paths import DATA_DIR
 
 
 def maturity_metadata(frame):
     result=frame.copy()
-    path=Path(__file__).parent/'Data'/'verified_maturities.csv'
+    path=DATA_DIR/'verified_maturities.csv'
     if path.exists() and 'isin' in result:
         verified=pd.read_csv(path,dtype={'isin':str}).set_index('isin')
         for column in ['maturity_date','maturity_source_url']:

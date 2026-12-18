@@ -3,7 +3,7 @@ import pandas as pd
 from rich.console import Group
 from rich.table import Table
 from rich.text import Text
-from prepayment_analysis import prepayment_view,latest_prepayments,prepayment_publications
+from debitor.analysis.prepayment_analysis import prepayment_view,latest_prepayments,prepayment_publications
 
 
 def render_prepayments(history,reference,isins,payment=None,comparison=False,width=90):
@@ -51,7 +51,7 @@ def render_prepayments(history,reference,isins,payment=None,comparison=False,wid
         chart=selected.rename(columns={'published_date':'publication','company':'issuer'})
         chart['published_date']=chart['publication']
         chart.loc[chart.currency!='DKK','amount_m']=float('nan')
-        from tui_comparison import vertical_distribution_chart
+        from debitor.ui.tui_comparison import vertical_distribution_chart
         sections.append(vertical_distribution_chart(chart,isins,width,value_column='amount_m',unit='DKKm',
             category_column='publication',category_labels={d:d for d in chart.publication.unique()},wrap=False,title='CK93 announced amount · DKKm · missing is not zero'))
     history_table=Table(box=None,padding=(0,1),header_style='bold #efff00')

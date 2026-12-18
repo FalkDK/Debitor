@@ -2,10 +2,10 @@ import asyncio
 import unittest
 from unittest.mock import patch
 import pandas as pd
-from query_filters import explicit_filters
-from debitor_cli import parser,parse_question
-from debitor_tui import create_app
-from conversation import run_question
+from debitor.queries.query_filters import explicit_filters
+from debitor.cli import parser,parse_question
+from debitor.ui.debitor_tui import create_app
+from debitor.queries.conversation import run_question
 from test_prepayments import reference,history
 from test_screener import debtor_fixture
 from textual.widgets import Input,Select
@@ -16,10 +16,10 @@ QUESTION='Show prepayments for 5-56 bonds with no min total outstanding > 0 acro
 
 class QuestionFilterTests(unittest.TestCase):
     def test_explicit_filters_override_stale_model_filter_values(self):
-        from codex_queries import run_codex_question
+        from debitor.queries.codex_queries import run_codex_question
         from test_codex_queries import plan
         args=parser().parse_args(['ask','--llm'])
-        with patch('codex_queries.translate',return_value=plan(segment='business',min_outstanding=5e9)),patch('debitor_cli.load_reference',return_value=reference()):
+        with patch('debitor.queries.codex_queries.translate',return_value=plan(segment='business',min_outstanding=5e9)),patch('debitor.cli.load_reference',return_value=reference()):
             frame,state,_=run_codex_question('give me 5-56 across all segments, no minimum outstanding',debtor_fixture(),args)
         self.assertEqual(len(frame),2)
         self.assertEqual(state['request']['segment'],'all')
@@ -40,13 +40,13 @@ class QuestionFilterTests(unittest.TestCase):
 
     def test_normal_questions_override_old_business_and_minimum_filters(self):
         args=parser().parse_args(['ask','--segment','business','--min-outstanding','5e9'])
-        with patch('debitor_cli.load_reference',return_value=reference()):
+        with patch('debitor.cli.load_reference',return_value=reference()):
             frame,state,_=run_question('give me 5-56 across all segments with no minimum outstanding',debtor_fixture(),args)
         self.assertEqual(len(frame),2)
         self.assertEqual(state['request']['segment'],'all')
         self.assertEqual(state['request']['min_outstanding'],0)
         self.assertEqual(parse_question('top20 cash-loan share all segments')['limit'],20)
-        from conversation import parse_filter_change
+        from debitor.queries.conversation import parse_filter_change
         self.assertEqual(parse_filter_change('set minimum outstanding 0 across all segments'),dict(segment='all',min_outstanding=0))
 
     def test_typed_ck93_question_updates_controls_and_includes_small_bond(self):
@@ -69,6 +69,6 @@ class QuestionFilterTests(unittest.TestCase):
                 self.assertEqual(app.context['request']['min_outstanding'],0)
                 self.assertEqual(set(app.display_isins),set(ref['isin']))
                 self.assertIn('ck93_status',app.frame)
-        with patch('debitor_cli.load_reference',return_value=ref),patch('debitor_cli.load_prepayments',return_value=history()),patch('codex_queries.translate') as llm:
+        with patch('debitor.cli.load_reference',return_value=ref),patch('debitor.cli.load_prepayments',return_value=history()),patch('debitor.queries.codex_queries.translate') as llm:
             asyncio.run(check())
             llm.assert_not_called()

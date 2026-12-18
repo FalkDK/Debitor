@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 import pandas as pd
-import data_loader_sql as sql
+import debitor.data.data_loader_sql as sql
 
 
 class PublicationSelectionTests(unittest.TestCase):

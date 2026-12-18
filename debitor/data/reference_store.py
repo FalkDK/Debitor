@@ -73,8 +73,8 @@ def load_reference(engine):
 
 def with_outstanding_fallback(reference, debtors):
     """Query-time XML A+B proxy for missing amounts; never overwrite issuer storage."""
-    from nykredit_reference import with_cached_coupon_dates
-    from maturity_reference import maturity_metadata
+    from debitor.providers.nykredit_reference import with_cached_coupon_dates
+    from debitor.data.maturity_reference import maturity_metadata
     result = maturity_metadata(with_cached_coupon_dates(reference))
     result['reference_metadata_available'] = True
     missing = debtors.loc[~debtors['isin'].isin(result['isin']),['isin','company']].drop_duplicates('isin').rename(columns={'company':'issuer'})

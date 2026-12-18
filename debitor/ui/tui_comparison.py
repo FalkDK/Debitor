@@ -1,6 +1,6 @@
 """Numerical comparison view for marked bonds, independent of TUI state."""
 import pandas as pd
-from screener_views import loan_size_breakdown, ISSUER_SHORT
+from debitor.ui.screener_views import loan_size_breakdown, ISSUER_SHORT
 
 
 def comparison_distributions(debtors, isins, kind='total', segment='all'):
@@ -31,7 +31,7 @@ def comparison_distributions(debtors, isins, kind='total', segment='all'):
 
 def comparison_averages(debtors, isins, kind='total', segment='all'):
     """Compare balance/count averages; never average borrower-group averages."""
-    from screener_views import average_loan_sizes
+    from debitor.ui.screener_views import average_loan_sizes
     if kind not in ['total','bond','cash'] or segment not in ['all','private','business']:
         raise ValueError('Unknown average loan type or borrower segment.')
     records=[]
@@ -118,7 +118,7 @@ def vertical_distribution_chart(frame, isins, width=90, value_column='share_pct'
     """Grouped vertical terminal bars; colour/number identify the bond, not borrower."""
     import math
     from rich.text import Text
-    from screener_views import BUCKETS
+    from debitor.ui.screener_views import BUCKETS
     colors=['#efff00','#6cb6ff','#ee8fba','#eeeeea','#7bd4b0']
     intervals=sorted(frame[category_column].unique())
     group_width=max(11,len(isins)*2+1) if category_column=='payment' else max(12,len(isins)*2+2)

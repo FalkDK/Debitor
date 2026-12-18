@@ -3,9 +3,9 @@ import unittest
 from unittest.mock import patch
 import pandas as pd
 from textual.widgets import DataTable, Select, Input
-from debitor_cli import parser
-from debitor_tui import create_app
-from tui_comparison import comparison_distributions, comparison_averages, vertical_distribution_chart
+from debitor.cli import parser
+from debitor.ui.debitor_tui import create_app
+from debitor.ui.tui_comparison import comparison_distributions, comparison_averages, vertical_distribution_chart
 from test_screener import debtor_fixture,reference_fixture
 
 
@@ -54,7 +54,7 @@ class TUIComparisonTests(unittest.TestCase):
                 await pilot.resize_terminal(100,45)
                 await pilot.press('space')
                 self.assertFalse(app.comparison_frame.empty)
-        with patch('debitor_cli.load_reference',return_value=reference_fixture()):
+        with patch('debitor.cli.load_reference',return_value=reference_fixture()):
             asyncio.run(check())
 
     def test_question_status_reports_running_success_and_failure(self):
@@ -70,7 +70,7 @@ class TUIComparisonTests(unittest.TestCase):
                 async def delayed(*args,**kwargs):
                     await gate.wait()
                     return await original(*args,**kwargs)
-                with patch('debitor_tui.asyncio.to_thread',side_effect=delayed):
+                with patch('debitor.ui.debitor_tui.asyncio.to_thread',side_effect=delayed):
                     question.focus()
                     await pilot.press('enter')
                     try:
@@ -88,7 +88,7 @@ class TUIComparisonTests(unittest.TestCase):
                 self.assertEqual(app.query_state,'failed')
                 self.assertIn('Type a question',str(app.query_one('#query-status',Static).content))
                 pd.testing.assert_frame_equal(app.frame,previous)
-        with patch('debitor_cli.load_reference',return_value=reference_fixture()):
+        with patch('debitor.cli.load_reference',return_value=reference_fixture()):
             asyncio.run(check())
 
     def test_question_double_click_replaces_entire_prompt(self):
@@ -100,11 +100,11 @@ class TUIComparisonTests(unittest.TestCase):
                 await pilot.click('#question',offset=(5,1),times=2)
                 await pilot.press('n','e','w')
                 self.assertEqual(question.value,'new')
-        with patch('debitor_cli.load_reference',return_value=reference_fixture()):
+        with patch('debitor.cli.load_reference',return_value=reference_fixture()):
             asyncio.run(check())
 
     def test_selection_shares_use_whole_bond_despite_segment_ranking(self):
-        from terminal_views import terminal_table
+        from debitor.ui.terminal_views import terminal_table
         debtors=debtor_fixture().iloc[:1].copy()
         business=debtors.copy()
         business['laan_gruppe']='B'
@@ -208,5 +208,5 @@ class TUIComparisonTests(unittest.TestCase):
                 await app.apply_current_filters()
                 self.assertEqual(len(app.marked_isins),0)
                 self.assertTrue(app.comparison_frame.empty)
-        with patch('debitor_cli.load_reference',return_value=reference_fixture()):
+        with patch('debitor.cli.load_reference',return_value=reference_fixture()):
             asyncio.run(check())

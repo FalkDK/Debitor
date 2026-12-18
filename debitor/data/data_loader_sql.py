@@ -1,5 +1,6 @@
 from functools import cache
 from pathlib import Path
+from debitor.paths import PROJECT_ROOT
 import os
 import requests
 from datetime import datetime, timedelta
@@ -23,7 +24,7 @@ def get_database_url():
         return database_url
 
     # Support existing local installations without the web application.
-    path = Path(__file__).parent / ".streamlit" / "secrets.toml"
+    path = PROJECT_ROOT / ".streamlit" / "secrets.toml"
     if path.is_file():
         try:
             import tomllib

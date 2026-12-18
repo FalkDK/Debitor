@@ -7,6 +7,7 @@ from urllib.parse import urljoin
 import pandas as pd
 import requests
 from pathlib import Path
+from debitor.paths import DATA_DIR
 
 SOURCE_URL = "https://www.nykredit.com/en-gb/investor-relations/bond-issuance/bond-data/"
 
@@ -31,7 +32,7 @@ def parse_last_coupon_date(content,isin):
 
 
 def with_cached_coupon_dates(frame):
-    path=Path(__file__).parent/'Data'/'nykredit_coupon_dates.csv'
+    path=DATA_DIR/'nykredit_coupon_dates.csv'
     if not path.exists() or 'issuer' not in frame or frame.empty:
         return frame
     dates=pd.read_csv(path,dtype={'isin':str}).drop_duplicates('isin',keep='last').set_index('isin')
@@ -53,7 +54,7 @@ def refresh_coupon_dates(frame,progress=None,cache_path=None):
     from concurrent.futures import ThreadPoolExecutor
     import os
     import tempfile
-    path=Path(cache_path) if cache_path else Path(__file__).parent/'Data'/'nykredit_coupon_dates.csv'
+    path=Path(cache_path) if cache_path else DATA_DIR/'nykredit_coupon_dates.csv'
     cached=pd.read_csv(path,dtype={'isin':str}) if path.exists() else pd.DataFrame(columns=['isin','last_coupon_date','last_coupon_source_url'])
     cached_dates=pd.to_datetime(cached.last_coupon_date,errors='coerce')
     catalogue_year=cached['isin'].map(frame.set_index('isin').maturity_year)
@@ -90,7 +91,7 @@ def refresh_coupon_dates(frame,progress=None,cache_path=None):
     indexed=merged.set_index('isin')
     for column in ['last_coupon_date','last_coupon_source_url']:
         result[column]=result['isin'].map(indexed[column])
-    from maturity_reference import maturity_metadata
+    from debitor.data.maturity_reference import maturity_metadata
     result=maturity_metadata(result)
     unresolved=set(result.loc[result.maturity_effective_date.isna(),'isin'])
     result.attrs['maturity_errors']=[error for error in errors if error['isin'] in unresolved]

@@ -3,11 +3,11 @@ import unittest
 from unittest.mock import patch
 
 import pandas as pd
-from cashflow_analysis import principal_timing,crossing_principal_profiles
-from cashflow_queries import run_timing_question
-from conversation import apply_filters
-from debitor_cli import parser
-from debitor_tui import create_app
+from debitor.analysis.cashflow_analysis import principal_timing,crossing_principal_profiles
+from debitor.queries.cashflow_queries import run_timing_question
+from debitor.queries.conversation import apply_filters
+from debitor.cli import parser
+from debitor.ui.debitor_tui import create_app
 from test_screener import debtor_fixture,reference_fixture
 from textual.widgets import Input
 
@@ -26,15 +26,15 @@ class TimingTests(unittest.TestCase):
         ref['maturity_year']=2029
         ref['maturity_date']=None
         ref['last_coupon_date']=['2029-07-01','2028-07-01']
-        with patch('debitor_cli.load_reference',return_value=ref),patch('debitor_cli.load_cashflows',return_value=schedules()):
+        with patch('debitor.cli.load_reference',return_value=ref),patch('debitor.cli.load_cashflows',return_value=schedules()):
             frame,_,description=run_timing_question('best cashflow jul29',debtor_fixture(),parser().parse_args(['ask']))
             self.assertEqual(frame['isin'].tolist(),['DK0009540981'])
             self.assertIn('1 bonds excluded because maturity month is unknown',description)
 
     def test_nykredit_workbook_date_checks_isin_and_year(self):
-        from nykredit_reference import parse_last_coupon_date
+        from debitor.providers.nykredit_reference import parse_last_coupon_date
         info=pd.DataFrame([['ID code / ISIN','DK0009554693'],['Maturity year',2029],['Last coupon date (dd-mm-yyyy)','01-07-2029']])
-        with patch('nykredit_reference.pd.read_excel',return_value=info):
+        with patch('debitor.providers.nykredit_reference.pd.read_excel',return_value=info):
             self.assertEqual(parse_last_coupon_date(b'xls','DK0009554693'),'2029-07-01')
             with self.assertRaisesRegex(ValueError,'ISIN'):
                 parse_last_coupon_date(b'xls','DK0009552804')
@@ -49,7 +49,7 @@ class TimingTests(unittest.TestCase):
         debtors=debtor_fixture().iloc[2:].copy()
         cash=schedules()
         cash=cash[cash['isin']=='DK0009541013']
-        with patch('debitor_cli.load_reference',return_value=ref),patch('debitor_cli.load_cashflows',return_value=cash):
+        with patch('debitor.cli.load_reference',return_value=ref),patch('debitor.cli.load_cashflows',return_value=cash):
             frame,_,description=run_timing_question('best cashflow jan30',debtors,parser().parse_args(['ask']))
             self.assertEqual(frame['isin'].tolist(),['DK0009541013'])
             self.assertIn('1 missing/invalid/exhausted',description)
@@ -59,7 +59,7 @@ class TimingTests(unittest.TestCase):
         ref['maturity_year']=2030
         ref['maturity_date']=['2030-01-01','2030-10-01']
         args=parser().parse_args(['ask'])
-        with patch('debitor_cli.load_reference',return_value=ref),patch('debitor_cli.load_cashflows',return_value=schedules()):
+        with patch('debitor.cli.load_reference',return_value=ref),patch('debitor.cli.load_cashflows',return_value=schedules()):
             frame,state,_=run_timing_question('which jan30 bonds has the best cash flow',debtor_fixture(),args)
             self.assertEqual(frame['isin'].tolist(),['DK0009540981'])
             self.assertEqual(state['request']['maturity_month'],1)
@@ -93,7 +93,7 @@ class TimingTests(unittest.TestCase):
 
     def test_question_ranking_filters_limit_and_maturity_range(self):
         args=parser().parse_args(['ask'])
-        with patch('debitor_cli.load_reference',return_value=reference_fixture()),patch('debitor_cli.load_cashflows',return_value=schedules()):
+        with patch('debitor.cli.load_reference',return_value=reference_fixture()),patch('debitor.cli.load_cashflows',return_value=schedules()):
             frame,state,description=run_timing_question('which 5-56 RD or Nykredit has the best cash flow',debtor_fixture(),args)
             self.assertEqual(frame['isin'].tolist(),['DK0009541013','DK0009540981'])
             self.assertEqual(frame.attrs['ranking_metric'],'wal_years')
@@ -121,6 +121,6 @@ class TimingTests(unittest.TestCase):
                 await app.workers.wait_for_complete()
                 self.assertEqual(app.query_state,'success')
                 self.assertEqual(app.frame['isin'].tolist(),['DK0009541013','DK0009540981'])
-        with patch('debitor_cli.load_reference',return_value=reference_fixture()),patch('debitor_cli.load_cashflows',return_value=schedules()),patch('codex_queries.translate') as translate:
+        with patch('debitor.cli.load_reference',return_value=reference_fixture()),patch('debitor.cli.load_cashflows',return_value=schedules()),patch('debitor.queries.codex_queries.translate') as translate:
             asyncio.run(check())
             translate.assert_not_called()

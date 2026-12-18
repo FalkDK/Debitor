@@ -2,10 +2,10 @@ import asyncio
 import unittest
 from unittest.mock import patch
 import pandas as pd
-from prepayment_analysis import rank_prepayments
-from prepayment_queries import run_prepayment_question,parse_payment_date
-from debitor_cli import parser
-from debitor_tui import create_app
+from debitor.analysis.prepayment_analysis import rank_prepayments
+from debitor.queries.prepayment_queries import run_prepayment_question,parse_payment_date
+from debitor.cli import parser
+from debitor.ui.debitor_tui import create_app
 from test_screener import debtor_fixture
 from textual.widgets import Input,Select
 
@@ -57,7 +57,7 @@ class PrepaymentRankingTests(unittest.TestCase):
 
     def test_dates_do_not_become_coupon_or_maturity_filters_and_no_debtors_needed(self):
         defaults=parser().parse_args(['ask','--min-outstanding','0'])
-        with patch('debitor_cli.load_reference',return_value=refs()),patch('debitor_cli.load_prepayments',return_value=snapshots()):
+        with patch('debitor.cli.load_reference',return_value=refs()),patch('debitor.cli.load_prepayments',return_value=snapshots()):
             frame,state,_=run_prepayment_question('show top20 bonds with highest % prepayment for 01/01/27',debtor_fixture().iloc[:1],defaults)
             self.assertEqual(frame['isin'].tolist(),[ISINS[1],ISINS[2],ISINS[0]])
             self.assertIsNone(state['request']['coupon'])
@@ -70,7 +70,7 @@ class PrepaymentRankingTests(unittest.TestCase):
             frame,state,_=run_prepayment_question('show bonds with biggest weeklly percentages jump in prepayment rate',debtor_fixture(),defaults)
             self.assertEqual(state['request']['prepayment_rank'],'weekly')
             self.assertEqual(frame.ck93_jump_pp.tolist(),[4,4,2])
-            from conversation import apply_filters
+            from debitor.queries.conversation import apply_filters
             filtered,_,_=apply_filters({'min_outstanding':2.5e9},debtor_fixture(),defaults,state)
             self.assertEqual(filtered['isin'].tolist(),[ISINS[0]])
 
@@ -92,6 +92,6 @@ class PrepaymentRankingTests(unittest.TestCase):
                 self.assertEqual(app.query_state,'success')
                 self.assertEqual(app.frame['isin'].tolist(),[ISINS[1],ISINS[2],ISINS[0]])
                 self.assertEqual(app.query_one('#comparison-prepayment-payment',Select).value,'2027-04-01')
-        with patch('debitor_cli.load_reference',return_value=refs()),patch('debitor_cli.load_prepayments',return_value=snapshots()),patch('codex_queries.translate') as model:
+        with patch('debitor.cli.load_reference',return_value=refs()),patch('debitor.cli.load_prepayments',return_value=snapshots()),patch('debitor.queries.codex_queries.translate') as model:
             asyncio.run(check())
             model.assert_not_called()

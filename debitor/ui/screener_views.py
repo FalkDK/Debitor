@@ -2,7 +2,7 @@
 import math
 import pandas as pd
 
-from bond_analysis import ISSUERS
+from debitor.analysis.bond_analysis import ISSUERS
 
 ISSUER_SHORT = {value:key for key,value in ISSUERS.items()}
 BUCKETS = {1:'0–200k',2:'200–500k',3:'500k–1m',4:'1–3m',5:'3–10m',6:'10–50m',7:'>50m'}

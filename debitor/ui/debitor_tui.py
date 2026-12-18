@@ -28,8 +28,8 @@ class QuestionInput(Input):
 
 
 def create_app(args, debtors):
-    from debitor_cli import load_debtors, refresh_reference_cache, sync_reference
-    from conversation import apply_filters, run_question
+    from debitor.cli import load_debtors, refresh_reference_cache, sync_reference
+    from debitor.queries.conversation import apply_filters, run_question
 
     class DebitorApp(App):
         TITLE = "Debitor — bond screener"
@@ -274,8 +274,8 @@ def create_app(args, debtors):
                 self.run_worker(self.load_prepayment_data(),group='prepayments',exclusive=True)
 
         async def load_prepayment_data(self):
-            from debitor_cli import load_prepayments,load_reference
-            from reference_store import with_outstanding_fallback
+            from debitor.cli import load_prepayments,load_reference
+            from debitor.data.reference_store import with_outstanding_fallback
             try:
                 history,reference=await asyncio.to_thread(lambda:(load_prepayments(args),with_outstanding_fallback(load_reference(args),self.debtors)))
                 self.prepayments,self.prepayment_reference=history,reference
@@ -289,7 +289,7 @@ def create_app(args, debtors):
                 self.render_comparison()
 
         def prepayment_payment(self,selector,isins):
-            from prepayment_analysis import payment_dates,prepayment_publications
+            from debitor.analysis.prepayment_analysis import payment_dates,prepayment_publications
             dates=payment_dates(self.prepayments,isins)
             widget=self.query_one(selector,Select)
             options=tuple(dates)
@@ -315,7 +315,7 @@ def create_app(args, debtors):
             if self.prepayments is None:
                 body.update(self.prepayment_error or ('Loading CK93 publications…' if self.prepayment_loading else 'Expand to load stored CK93 publications.'))
                 return
-            from prepayment_views import render_prepayments
+            from debitor.ui.prepayment_views import render_prepayments
             try:
                 payment=self.prepayment_payment('#inspector-prepayment-payment',[self.inspected_isin])
                 content=render_prepayments(self.prepayments,self.prepayment_reference,[self.inspected_isin],payment=payment)
@@ -330,8 +330,8 @@ def create_app(args, debtors):
                 self.ensure_prepayments()
                 body.update(self.prepayment_error or 'Loading CK93 publications…')
                 return
-            from prepayment_analysis import prepayment_view
-            from prepayment_views import render_prepayments
+            from debitor.analysis.prepayment_analysis import prepayment_view
+            from debitor.ui.prepayment_views import render_prepayments
             try:
                 payment=self.prepayment_payment('#comparison-prepayment-payment',isins)
                 self.comparison_frame=prepayment_view(self.prepayments,self.prepayment_reference,isins)
@@ -352,7 +352,7 @@ def create_app(args, debtors):
                 self.run_worker(self.load_cashflow_data(),group='cashflows',exclusive=True)
 
         async def load_cashflow_data(self):
-            from debitor_cli import load_cashflows
+            from debitor.cli import load_cashflows
             try:
                 self.cashflows=await asyncio.to_thread(load_cashflows,args)
                 self.cashflow_error=None
@@ -367,7 +367,7 @@ def create_app(args, debtors):
                 self.render_comparison()
 
         def render_inspector_cashflow(self):
-            from cashflow_analysis import cashflow_schedule
+            from debitor.analysis.cashflow_analysis import cashflow_schedule
             body=self.query_one('#cashflow-body',Static)
             if self.cashflows is None:
                 body.update(Text('Loading XML cashflows…' if self.cashflow_loading else 'Expand Cashflow below to load the published XML schedule.'))
@@ -418,8 +418,8 @@ def create_app(args, debtors):
                               Text('Principal sums to 100%. Interest and total use the same principal denominator, so they do not separately sum to 100%. This is the published schedule, not a prepayment forecast.',style='#92928b')))
 
         def render_cashflow_comparison(self,isins):
-            from cashflow_analysis import compare_cashflows
-            from tui_comparison import vertical_distribution_chart, remaining_principal_chart
+            from debitor.analysis.cashflow_analysis import compare_cashflows
+            from debitor.ui.tui_comparison import vertical_distribution_chart, remaining_principal_chart
             body=self.query_one('#comparison-body',Static)
             self.query_one('#comparison-title',Static).update('// XML CASHFLOW COMPARISON')
             if self.cashflows is None:
@@ -457,7 +457,7 @@ def create_app(args, debtors):
             heading.append('One timeline · scroll right for later dates; scroll down for the bond key and exact values.\n',style='#92928b')
             sections=[heading]
             if len(present)<=5:
-                from cashflow_analysis import principal_timing,crossing_principal_profiles
+                from debitor.analysis.cashflow_analysis import principal_timing,crossing_principal_profiles
                 as_of=self.frame.cashflow_as_of.iloc[0] if 'cashflow_as_of' in self.frame and not self.frame.empty else None
                 timing=principal_timing(self.cashflows,present,as_of=as_of)
                 if not timing.empty:
@@ -490,8 +490,8 @@ def create_app(args, debtors):
             body.update(Group(*sections))
 
         def render_comparison(self):
-            from tui_comparison import comparison_distributions, comparison_averages
-            from screener_views import BUCKETS,percent
+            from debitor.ui.tui_comparison import comparison_distributions, comparison_averages
+            from debitor.ui.screener_views import BUCKETS,percent
             isins=list(dict.fromkeys(isin for isin in self.display_isins if isin in self.marked_isins))
             self.comparison_frame=pd.DataFrame()
             body=self.query_one('#comparison-body',Static)
@@ -532,7 +532,7 @@ def create_app(args, debtors):
                 heading.append('PUBLICATION DATES DIFFER — not a same-date comparison.\n',style='bold #efff00')
             sections=[heading]
             if len(isins)<=5:
-                from tui_comparison import vertical_distribution_chart
+                from debitor.ui.tui_comparison import vertical_distribution_chart
                 width=max(30,self.query_one('#comparison-scroll').size.width-3)
                 sections.append(vertical_distribution_chart(frame,isins,width,value_column='average_m' if average_mode else 'share_pct',unit='DKKm' if average_mode else '%'))
             else:
@@ -561,7 +561,7 @@ def create_app(args, debtors):
             panel.collapsed = not panel.collapsed
 
         def inspect_bond(self, isin):
-            from screener_views import loan_breakdown, loan_size_breakdown, average_loan_sizes, BUCKETS, percent
+            from debitor.ui.screener_views import loan_breakdown, loan_size_breakdown, average_loan_sizes, BUCKETS, percent
             rows = self.frame[self.frame['isin'] == isin]
             if rows.empty:
                 return
@@ -692,7 +692,7 @@ def create_app(args, debtors):
             table = self.query_one('#results',DataTable)
             self.marked_isins.intersection_update(frame['isin'].unique())
             table.clear(columns=True)
-            from terminal_views import terminal_table
+            from debitor.ui.terminal_views import terminal_table
             display = terminal_table(frame, debtors=self.debtors)
             self.display_isins = frame['isin'].tolist()
             table.add_column('✓',key='marked',width=2)
@@ -814,8 +814,8 @@ def create_app(args, debtors):
                 if not text.strip():
                     raise ValueError('Type a question, then press Enter.')
                 request = self.read_filters()
-                from cashflow_queries import is_timing_question
-                from prepayment_queries import is_prepayment_question
+                from debitor.queries.cashflow_queries import is_timing_question
+                from debitor.queries.prepayment_queries import is_prepayment_question
                 prepayment_question=is_prepayment_question(text)
                 timing_question=not prepayment_question and is_timing_question(text)
                 cashflow_question=not timing_question and not prepayment_question and bool(re.search(r'\bcash\s*flows?\b',text.lower()))
@@ -837,7 +837,7 @@ def create_app(args, debtors):
                         raise ValueError('Specify an ISIN/short code, for example cashflow 954810, or select bonds first.')
                 handler = run_question
                 if use_llm and getattr(args,'llm',False) and not cashflow_question and not timing_question and not prepayment_question:
-                    from codex_queries import run_codex_question
+                    from debitor.queries.codex_queries import run_codex_question
                     handler = run_codex_question
                     self.message('Codex is interpreting your question…')
                     self.set_query_status('loading','Codex is interpreting your question, then querying stored data…')
@@ -912,9 +912,9 @@ def create_app(args, debtors):
                 if kind == "refresh":
                     if args.source != "sql":
                         raise ValueError("Nasdaq refresh writes to SQL. Start the TUI with --source sql.")
-                    from data_loader_sql import fetch_and_process_xml
+                    from debitor.data.data_loader_sql import fetch_and_process_xml
                     report = await asyncio.to_thread(fetch_and_process_xml, self.progress)
-                    from refresh_reports import refresh_summary
+                    from debitor.data.refresh_reports import refresh_summary
                     completion = refresh_summary(report,'Nasdaq')
                     self.show_refresh_report(report,completion)
                 elif kind == "sync":
@@ -924,7 +924,7 @@ def create_app(args, debtors):
                     request = argparse.Namespace(**vars(args))
                     request.provider = self.query_one('#provider', Select).value
                     report = await asyncio.to_thread(refresh_reference_cache, request, self.progress)
-                    from refresh_reports import refresh_summary
+                    from debitor.data.refresh_reports import refresh_summary
                     completion = refresh_summary(report,'References')
                     self.show_refresh_report(report,completion)
                 self.debtors = await asyncio.to_thread(load_debtors, args)

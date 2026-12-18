@@ -1,8 +1,8 @@
 import unittest
 from unittest.mock import patch
 
-from conversation import apply_filters, run_question
-from debitor_cli import parser
+from debitor.queries.conversation import apply_filters, run_question
+from debitor.cli import parser
 from test_screener import debtor_fixture, reference_fixture
 
 
@@ -11,7 +11,7 @@ class ConversationTests(unittest.TestCase):
         self.defaults = parser().parse_args(['compare'])
 
     def test_coupon_selection_then_distribution_preserves_isins(self):
-        with patch('debitor_cli.load_reference', return_value=reference_fixture()):
+        with patch('debitor.cli.load_reference', return_value=reference_fixture()):
             frame, state, _ = run_question('give me 5-56', debtor_fixture(), self.defaults)
             self.assertEqual(state['selected_isins'], ['DK0009540981','DK0009541013'])
             result, state, _ = run_question('show their distributions', debtor_fixture(), self.defaults, state)
@@ -27,7 +27,7 @@ class ConversationTests(unittest.TestCase):
     def test_filter_followup_can_narrow_and_reexpand_original_universe(self):
         reference = reference_fixture()
         reference['outstanding_dkk'] = [2_500_000_000,4_000_000_000]
-        with patch('debitor_cli.load_reference', return_value=reference):
+        with patch('debitor.cli.load_reference', return_value=reference):
             _, state, _ = run_question('give me 5-56', debtor_fixture(), self.defaults)
             result, state, _ = run_question('increase the minimum to 3bn', debtor_fixture(), self.defaults, state)
             self.assertEqual(result['isin'].tolist(), ['DK0009541013'])
@@ -37,7 +37,7 @@ class ConversationTests(unittest.TestCase):
     def test_changing_maturity_preserves_coupon_and_query_type(self):
         reference = reference_fixture()
         reference['maturity_year'] = [2056,2053]
-        with patch('debitor_cli.load_reference', return_value=reference):
+        with patch('debitor.cli.load_reference', return_value=reference):
             _, state, _ = run_question('give me 5-56', debtor_fixture(), self.defaults)
             result, state, _ = run_question('change maturity to 2053', debtor_fixture(), self.defaults, state)
             self.assertEqual(result['isin'].tolist(), ['DK0009541013'])
@@ -45,7 +45,7 @@ class ConversationTests(unittest.TestCase):
             self.assertEqual(state['request']['command'], 'compare')
 
     def test_new_request_resets_previous_selection(self):
-        with patch('debitor_cli.load_reference', return_value=reference_fixture()):
+        with patch('debitor.cli.load_reference', return_value=reference_fixture()):
             _, state, _ = run_question('give me DK0009540981', debtor_fixture(), self.defaults)
             result, _, _ = run_question('give me 5-56', debtor_fixture(), self.defaults, state)
             self.assertEqual(result['isin'].nunique(), 2)
@@ -57,7 +57,7 @@ class ConversationTests(unittest.TestCase):
         rows['restgaeld_obl_kontant'] = [22295116,2576241359]
         reference = reference_fixture().iloc[[0]].copy()
         reference['isin'] = 'DK0009399941'
-        with patch('debitor_cli.load_reference', return_value=reference), patch('conversation.load_reference', return_value=reference):
+        with patch('debitor.cli.load_reference', return_value=reference), patch('debitor.queries.conversation.load_reference', return_value=reference):
             frame, _, _ = run_question('explain 9399941', rows, self.defaults)
             self.assertAlmostEqual(frame.business_cash_loan_pct.iloc[0], 76.87029076286721)
 
