@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import data_loader_sql as sql
+import debitor.data.data_loader_sql as sql
 
 
 class DatabaseConfigTests(unittest.TestCase):
@@ -14,7 +14,7 @@ class DatabaseConfigTests(unittest.TestCase):
 
     def test_local_config_is_optional_until_sql_is_requested(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, clear=True), \
-                patch.object(sql, '__file__', str(Path(directory) / 'data_loader_sql.py')):
+                patch.object(sql, 'PROJECT_ROOT', Path(directory)):
             with self.assertRaisesRegex(RuntimeError, 'DATABASE_URL'):
                 sql.get_database_url()
             config = Path(directory) / '.streamlit' / 'secrets.toml'

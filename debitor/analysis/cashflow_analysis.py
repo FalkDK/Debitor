@@ -115,7 +115,7 @@ def compare_cashflows(cashflows, isins, measure='principal', period='payment'):
     columns=['isin','issuer','published_date','payment','value_pct']
     if not schedules:
         return pd.DataFrame(columns=columns)
-    from screener_views import ISSUER_SHORT
+    from debitor.ui.screener_views import ISSUER_SHORT
     frame=pd.concat(schedules,ignore_index=True)
     frame['payment']=frame.terminsdato.str[:4] if period=='annual' else frame.terminsdato
     column=f'{measure}_pct'

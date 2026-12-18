@@ -2,7 +2,7 @@
 import argparse
 import re
 
-from debitor_cli import load_reference, parse_question, query
+from debitor.cli import load_reference, parse_question, query
 
 
 def describe_request(request, count):
@@ -25,17 +25,17 @@ def apply_filters(changes, debtors, defaults, previous):
     for key, value in changes.items():
         setattr(request, key, value)
     if getattr(request,'prepayment_rank',None):
-        from prepayment_queries import execute_prepayment_ranking
+        from debitor.queries.prepayment_queries import execute_prepayment_ranking
         request.segment='all'
         return execute_prepayment_ranking(request,debtors)
     if getattr(request,'cashflow_rank',False):
-        from cashflow_queries import rank_timing
+        from debitor.queries.cashflow_queries import rank_timing
         return rank_timing(request,debtors)
     if getattr(request,'prepayment_view',False):
         request.segment='all'
     frame = query(request, debtors, describe=False, allow_empty=True)
     if getattr(request,'prepayment_view',False):
-        from prepayment_queries import with_prepayment_summary
+        from debitor.queries.prepayment_queries import with_prepayment_summary
         frame=with_prepayment_summary(frame,debtors,request)
     selected = frame['isin'].drop_duplicates().tolist()
     return frame, dict(request=vars(request).copy(), selected_isins=selected), describe_request(request, len(selected))
@@ -47,7 +47,7 @@ def parse_filter_change(text):
         return None
     if lower in ['clear filters','remove all filters']:
         return dict(coupon=None, maturity=None, issuer=[], segment='all', min_outstanding=0, isin=[])
-    from query_filters import explicit_filters
+    from debitor.queries.query_filters import explicit_filters
     explicit=explicit_filters(lower)
     if 'min_outstanding' in explicit:
         return explicit
@@ -84,11 +84,11 @@ def parse_filter_change(text):
 
 
 def run_question(text, debtors, defaults, previous=None):
-    from query_filters import explicit_filters
-    from prepayment_queries import is_prepayment_question,run_prepayment_question
+    from debitor.queries.query_filters import explicit_filters
+    from debitor.queries.prepayment_queries import is_prepayment_question,run_prepayment_question
     if is_prepayment_question(text):
         return run_prepayment_question(text,debtors,defaults,previous)
-    from cashflow_queries import is_timing_question,run_timing_question
+    from debitor.queries.cashflow_queries import is_timing_question,run_timing_question
     if is_timing_question(text):
         return run_timing_question(text,debtors,defaults,previous)
     lower = text.lower().strip()

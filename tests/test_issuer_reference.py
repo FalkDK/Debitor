@@ -3,14 +3,14 @@ import json
 from unittest.mock import patch
 import unittest
 
-from issuer_reference import parse_dlr, parse_jyske, parse_rd
-from nordea_reference import combine, parse_fixed_text
+from debitor.providers.issuer_reference import parse_dlr, parse_jyske, parse_rd
+from debitor.providers.nordea_reference import combine, parse_fixed_text
 import pandas as pd
 
 
 class IssuerReferenceTests(unittest.TestCase):
     def test_nordea_prefers_published_document_link(self):
-        from nordea_reference import discover_sources
+        from debitor.providers.nordea_reference import discover_sources
         document = dict(name_2="Fixed rate callables", uri="https://www.nordea.com/storage.pdf",
                         url="https://www.nordea.com/en/doc/terms.pdf")
         payload = escape(json.dumps({"results": [document]}))
@@ -21,9 +21,9 @@ class IssuerReferenceTests(unittest.TestCase):
     def test_curl_timeout_remains_a_provider_timeout(self):
         import requests
         import subprocess
-        from issuer_reference import download, DLR_URL
-        with patch("issuer_reference.requests.get", side_effect=requests.Timeout()), \
-             patch("issuer_reference.subprocess.check_output", side_effect=subprocess.CalledProcessError(28, "curl")):
+        from debitor.providers.issuer_reference import download, DLR_URL
+        with patch("debitor.providers.issuer_reference.requests.get", side_effect=requests.Timeout()), \
+             patch("debitor.providers.issuer_reference.subprocess.check_output", side_effect=subprocess.CalledProcessError(28, "curl")):
             with self.assertRaises(requests.Timeout):
                 download(DLR_URL)
 
@@ -43,7 +43,7 @@ class IssuerReferenceTests(unittest.TestCase):
                "Coupon":5, "Maturity date":pd.Timestamp("2056-10-01"),
                "Coupon type":"Fixed", "Callability":"Callable", "Amortisation":"Annuity",
                "Interest Only Periode":0, "Volume circulating, DKK":1_000_000}
-        with patch("issuer_reference.read_table", return_value=([row], [("Date of publication: 14-10-2026",)])):
+        with patch("debitor.providers.issuer_reference.read_table", return_value=([row], [("Date of publication: 14-10-2026",)])):
             result = parse_jyske(b"").iloc[0]
         self.assertEqual(result.coupon_pct, 5)
         self.assertEqual(result.source_as_of, "2026-10-14")
@@ -54,7 +54,7 @@ class IssuerReferenceTests(unittest.TestCase):
                "Coupon rate":8, "Maturity":pd.Timestamp("2027-01-01"),
                "Fixed or floating rate":"Fixed", "Callable":"Y",
                "Repayment profile":"Annuity", "Outstanding amount":2114.3}
-        with patch("issuer_reference.read_table", return_value=([row], [("Updated 02OCT26",)])):
+        with patch("debitor.providers.issuer_reference.read_table", return_value=([row], [("Updated 02OCT26",)])):
             result = parse_rd(b"").iloc[0]
         self.assertEqual(result.maturity_year, 2027)
         self.assertEqual(result.source_as_of, "2026-10-02")

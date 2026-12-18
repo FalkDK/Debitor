@@ -9,7 +9,7 @@ from urllib.parse import urljoin
 import pandas as pd
 from pypdf import PdfReader
 
-from issuer_reference import download, read_table, stamp
+from debitor.providers.issuer_reference import download, read_table, stamp
 
 INVESTOR_URL = "https://www.nordea.dk/privat/produkter/boliglaan/investor-information.html"
 TERMS_URL = "https://www.nordea.com/en/investors/debt-and-rating/nordea-kredit-realkreditaktieselskab"

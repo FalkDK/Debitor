@@ -55,7 +55,7 @@ def run_timing_question(text,debtors,defaults,previous=None):
     request.isin+=re.findall(r'\bDK[A-Z0-9]{10}\b',text.upper())
     codes=re.findall(r'\b\d{6,7}\b',text)
     if codes:
-        from debitor_cli import load_reference
+        from debitor.cli import load_reference
         reference=load_reference(defaults)
         universe=set(reference['isin']) | set(debtors['isin'])
         for code in codes:
@@ -66,7 +66,7 @@ def run_timing_question(text,debtors,defaults,previous=None):
     top=re.search(r'\btop\s*(\d+)\b',lower)
     if top:
         request.limit=int(top.group(1))
-    from query_filters import explicit_filters
+    from debitor.queries.query_filters import explicit_filters
     overrides=explicit_filters(text)
     if 'min_outstanding' in overrides:
         request.min_outstanding=overrides['min_outstanding']
@@ -74,11 +74,11 @@ def run_timing_question(text,debtors,defaults,previous=None):
 
 
 def rank_timing(request,debtors):
-    from debitor_cli import load_reference,load_cashflows
-    from reference_store import with_outstanding_fallback
-    from bond_analysis import ISSUERS,select_bonds
+    from debitor.cli import load_reference,load_cashflows
+    from debitor.data.reference_store import with_outstanding_fallback
+    from debitor.analysis.bond_analysis import ISSUERS,select_bonds
     import pandas as pd
-    from cashflow_analysis import principal_timing
+    from debitor.analysis.cashflow_analysis import principal_timing
     if not 1<=request.limit<=10000:
         raise ValueError('Ranking limit must be between 1 and 10000.')
     request.segment='all'  # Published cashflows have no borrower-segment split.

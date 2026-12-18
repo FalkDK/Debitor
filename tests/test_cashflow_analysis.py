@@ -2,9 +2,9 @@ import asyncio
 import unittest
 from unittest.mock import patch
 import pandas as pd
-from cashflow_analysis import cashflow_schedule,compare_cashflows
-from debitor_cli import parser
-from debitor_tui import create_app
+from debitor.analysis.cashflow_analysis import cashflow_schedule,compare_cashflows
+from debitor.cli import parser
+from debitor.ui.debitor_tui import create_app
 from textual.widgets import Collapsible,Select,Input
 from test_screener import debtor_fixture,reference_fixture
 
@@ -49,7 +49,7 @@ class CashflowTests(unittest.TestCase):
         self.assertAlmostEqual(annual.value_pct.sum(),100)
 
     def test_remaining_chart_uses_principal_and_preserves_source_table(self):
-        from tui_comparison import remaining_principal_chart
+        from debitor.ui.tui_comparison import remaining_principal_chart
         frame=pd.DataFrame([
             dict(isin='first',payment='2027-01-01',value_pct=20.0),
             dict(isin='first',payment='2027-04-01',value_pct=30.0),
@@ -65,7 +65,7 @@ class CashflowTests(unittest.TestCase):
         pd.testing.assert_frame_equal(frame,original)
 
     def test_cashflow_chart_uses_one_timeline_even_in_narrow_panel(self):
-        from tui_comparison import vertical_distribution_chart
+        from debitor.ui.tui_comparison import vertical_distribution_chart
         cash=pd.concat([cashflow_fixture('DK0009540981'),cashflow_fixture('DK0009541013')])
         frame=compare_cashflows(cash,['DK0009540981','DK0009541013'])
         chart=vertical_distribution_chart(frame,['DK0009540981','DK0009541013'],width=30,value_column='value_pct',category_column='payment',category_labels={date:date for date in frame.payment.unique()},wrap=False)
@@ -80,7 +80,7 @@ class CashflowTests(unittest.TestCase):
         async def check():
             args=parser().parse_args(['tui','--llm'])
             app=create_app(args,data);app.question='explain 954810'
-            with patch('debitor_cli.load_cashflows',return_value=cashflow_fixture()) as loader,patch('codex_queries.translate') as translator:
+            with patch('debitor.cli.load_cashflows',return_value=cashflow_fixture()) as loader,patch('debitor.queries.codex_queries.translate') as translator:
                 async with app.run_test(size=(180,60)) as pilot:
                     loader.assert_not_called();translator.assert_not_called()
                     app.query_one('#question',Input).value='cashflow 954810'
@@ -95,13 +95,13 @@ class CashflowTests(unittest.TestCase):
                     self.assertEqual(app.query_one('#inspector-cashflow').parent.id,'detail-scroll')
                     self.assertEqual(app.query_one('#detail-scroll').children[-1].id,'inspector-cashflow')
                     self.assertEqual(cashflow_schedule(app.cashflows,app.inspected_isin).principal_pct.round(6).tolist(),EXPECTED)
-        with patch('debitor_cli.load_reference',return_value=ref),patch('conversation.load_reference',return_value=ref):
+        with patch('debitor.cli.load_reference',return_value=ref),patch('debitor.queries.conversation.load_reference',return_value=ref):
             asyncio.run(check())
 
     def test_tui_comparison_cashflow_ignores_borrower_filters(self):
         async def check():
             app=create_app(parser().parse_args(['tui']),debtor_fixture());app.question='give me 5-56'
-            with patch('debitor_cli.load_cashflows',return_value=pd.concat([cashflow_fixture('DK0009540981'),cashflow_fixture('DK0009541013')])):
+            with patch('debitor.cli.load_cashflows',return_value=pd.concat([cashflow_fixture('DK0009540981'),cashflow_fixture('DK0009541013')])):
                 async with app.run_test(size=(180,60)) as pilot:
                     app.query_one('#results').focus();await pilot.press('ctrl+a','c')
                     app.query_one('#comparison-segment',Select).value='business'
@@ -121,5 +121,5 @@ class CashflowTests(unittest.TestCase):
                     await pilot.pause()
                     expected=compare_cashflows(app.cashflows,list(original['isin'].unique()),'interest','payment')
                     pd.testing.assert_frame_equal(app.comparison_frame,expected)
-        with patch('debitor_cli.load_reference',return_value=reference_fixture()):
+        with patch('debitor.cli.load_reference',return_value=reference_fixture()):
             asyncio.run(check())

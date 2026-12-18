@@ -1,5 +1,5 @@
 """Compact terminal tables; raw frames remain available for CSV export."""
-from bond_analysis import ISSUERS
+from debitor.analysis.bond_analysis import ISSUERS
 import pandas as pd
 
 
@@ -14,7 +14,7 @@ def terminal_table(frame, *, debtors=None):
     else:
         columns = ['company','isin','coupon_pct','maturity_year','cash_loan_pct','business_cash_loan_pct','outstanding_dkk']
     if debtors is not None and 'isin' in frame and 'restgaeldinterval' not in frame and metric!='wal_years':
-        from bond_analysis import comparison
+        from debitor.analysis.bond_analysis import comparison
         attrs = frame.attrs.copy()
         keys = ['company', 'isin', 'published_date']
         whole = comparison(debtors)[keys + ['private_pct', 'commercial_pct']].rename(

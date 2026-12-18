@@ -7,8 +7,8 @@ from unittest.mock import patch
 import pandas as pd
 from sqlalchemy import create_engine, text
 
-from debitor_cli import parser, parse_question, query
-from reference_store import attach_reference, load_reference, mapping_summary, save_reference
+from debitor.cli import parser, parse_question, query
+from debitor.data.reference_store import attach_reference, load_reference, mapping_summary, save_reference
 
 
 def debtor_fixture():
@@ -42,7 +42,7 @@ class ScreenerTests(unittest.TestCase):
         business['restgaeld_obl'] = [900, 200]
         business['restgaeld_obl_kontant'] = [100, 800]
         data = pd.concat([data, business], ignore_index=True)
-        with patch('debitor_cli.load_reference', return_value=reference_fixture()):
+        with patch('debitor.cli.load_reference', return_value=reference_fixture()):
             args = parser().parse_args(['ask', 'give me the top 20 ISIN with highest share of cash loans in the business segment'])
             result = query(args, data, False)
             self.assertEqual(result['isin'].tolist(), ['DK0009541013', 'DK0009540981'])
@@ -62,13 +62,13 @@ class ScreenerTests(unittest.TestCase):
         rows['restgaeld_obl_kontant'] = [22295116, 2576241359]
         reference = reference_fixture().iloc[[0]].copy()
         reference['isin'] = 'DK0009399941'
-        with patch('debitor_cli.load_reference', return_value=reference):
+        with patch('debitor.cli.load_reference', return_value=reference):
             args = parser().parse_args(['ask', 'top 20 highest share of business cash loans'])
             result = query(args, rows, False)
             self.assertAlmostEqual(result.cash_loan_pct.iloc[0], 76.87029076286721)
 
     def test_cash_balance_ranking_differs_from_count_and_excludes_zero_balance(self):
-        with patch('debitor_cli.load_reference', return_value=reference_fixture()):
+        with patch('debitor.cli.load_reference', return_value=reference_fixture()):
             args = parser().parse_args(['ask', 'hey give me the top 20 isin with highest share of cash loans'])
             result = query(args, debtor_fixture(), False)
             self.assertEqual(result['isin'].tolist(), ['DK0009540981', 'DK0009541013'])
@@ -82,7 +82,7 @@ class ScreenerTests(unittest.TestCase):
         reference['outstanding_dkk'] = [2_000_000_000, 1_999_999_999]
         business = debtor_fixture().iloc[:2].copy()
         business['laan_gruppe'] = 'B'
-        with patch('debitor_cli.load_reference', return_value=reference):
+        with patch('debitor.cli.load_reference', return_value=reference):
             args = parser().parse_args(['ask', 'top 20 highest share of cash loans in the business segment'])
             result = query(args, business, False)
             self.assertEqual(result['isin'].tolist(), ['DK0009540981'])
@@ -128,7 +128,7 @@ class ScreenerTests(unittest.TestCase):
         self.assertEqual(load_reference(engine).coupon_pct.tolist(), [5, 5])
 
     def test_tui_questions_and_nasdaq_refresh_reload(self):
-        from debitor_tui import create_app
+        from debitor.ui.debitor_tui import create_app
         from textual.widgets import Input
         args = parser().parse_args(['tui'])
         refreshed = debtor_fixture()
@@ -164,9 +164,9 @@ class ScreenerTests(unittest.TestCase):
                 self.assertIn('ALL SUCCESSFUL', str(app.query_one('#status').render()))
                 self.assertEqual(app.context['request']['min_outstanding'], 3_000_000_000)
 
-        with patch('debitor_cli.load_reference', return_value=reference_fixture()), \
-             patch('debitor_cli.load_debtors', return_value=refreshed), \
-             patch('data_loader_sql.fetch_and_process_xml', side_effect=fetch):
+        with patch('debitor.cli.load_reference', return_value=reference_fixture()), \
+             patch('debitor.cli.load_debtors', return_value=refreshed), \
+             patch('debitor.data.data_loader_sql.fetch_and_process_xml', side_effect=fetch):
             asyncio.run(check())
 
 

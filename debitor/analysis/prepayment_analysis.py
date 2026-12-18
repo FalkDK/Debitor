@@ -1,7 +1,7 @@
 """CK93 announcements by publication and payment date; never sum weekly snapshots."""
 import math
 import pandas as pd
-from bond_analysis import ISSUERS
+from debitor.analysis.bond_analysis import ISSUERS
 
 
 def prepayment_publications(history):

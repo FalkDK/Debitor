@@ -2,8 +2,8 @@ import unittest
 from unittest.mock import patch
 import pandas as pd
 
-from reference_store import with_outstanding_fallback
-from debitor_cli import parser, query
+from debitor.data.reference_store import with_outstanding_fallback
+from debitor.cli import parser, query
 
 
 class NordeaFallbackTests(unittest.TestCase):
@@ -18,7 +18,7 @@ class NordeaFallbackTests(unittest.TestCase):
 
     def test_fallback_uses_all_a_b_for_segment_filters_and_is_labelled(self):
         rows,ref=self.fixture()
-        with patch('debitor_cli.load_reference',return_value=ref):
+        with patch('debitor.cli.load_reference',return_value=ref):
             args=parser().parse_args(['rank','--segment','business'])
             frame=query(args,rows,False)
         self.assertEqual(frame.outstanding_dkk.iloc[0],2_000_000_000)

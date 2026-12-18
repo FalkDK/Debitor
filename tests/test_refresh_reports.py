@@ -3,9 +3,9 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 import pandas as pd
-from debitor_cli import parser, refresh_reference_cache
-from refresh_reports import refresh_summary
-from reference_store import with_outstanding_fallback, attach_reference
+from debitor.cli import parser, refresh_reference_cache
+from debitor.data.refresh_reports import refresh_summary
+from debitor.data.reference_store import with_outstanding_fallback, attach_reference
 
 
 class RefreshReportTests(unittest.TestCase):
@@ -23,11 +23,11 @@ class RefreshReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             args=parser().parse_args(['reference','--provider','jyske','--reference',str(Path(directory)/'ref.csv')])
             frame=pd.DataFrame([dict(isin='DK0009399941',coupon_pct=1,outstanding_dkk=3e9)])
-            with patch('issuer_reference.fetch_reference',return_value=frame),patch('debitor_cli.sync_reference',return_value=1):
+            with patch('debitor.providers.issuer_reference.fetch_reference',return_value=frame),patch('debitor.cli.sync_reference',return_value=1):
                 report=refresh_reference_cache(args)
             self.assertEqual(report.provider.tolist(),['jyske','CSV cache','SQL sync'])
             self.assertIn('ALL SUCCESSFUL',refresh_summary(report,'References'))
-            with patch('issuer_reference.fetch_reference',return_value=frame),patch('debitor_cli.sync_reference',side_effect=RuntimeError('private database details')):
+            with patch('debitor.providers.issuer_reference.fetch_reference',return_value=frame),patch('debitor.cli.sync_reference',side_effect=RuntimeError('private database details')):
                 report=refresh_reference_cache(args)
             self.assertIn('PARTIAL SUCCESS',refresh_summary(report,'References'))
             self.assertEqual(report.iloc[-1].provider,'SQL sync')
@@ -40,7 +40,7 @@ class RefreshReportTests(unittest.TestCase):
                                         '--reference',str(Path(directory)/'ref.csv')])
             frame = pd.DataFrame([dict(isin='DK0004717717',maturity_year=2038)])
             frame.attrs['maturity_errors'] = [dict(isin='DK0004717717',error='CouponYearMismatch')]
-            with patch('nykredit_reference.fetch_reference',return_value=frame):
+            with patch('debitor.providers.nykredit_reference.fetch_reference',return_value=frame):
                 report = refresh_reference_cache(args)
             self.assertEqual(report.iloc[0].status,'partial')
             self.assertIn('1 final coupon years differ',report.iloc[0].detail)
@@ -50,7 +50,7 @@ class RefreshReportTests(unittest.TestCase):
             cache=Path(directory)/'ref.csv';cache.write_text('isin,coupon_pct\nDK0009399941,1\n')
             args=parser().parse_args(['reference','--provider','jyske','--source','xml','--reference',str(cache)])
             for result in [pd.DataFrame(),None]:
-                with self.subTest(result=result),patch('issuer_reference.fetch_reference',return_value=result):
+                with self.subTest(result=result),patch('debitor.providers.issuer_reference.fetch_reference',return_value=result):
                     report=refresh_reference_cache(args)
                 self.assertIn('FAILED',refresh_summary(report,'References'))
                 self.assertEqual(cache.read_text(),'isin,coupon_pct\nDK0009399941,1\n')

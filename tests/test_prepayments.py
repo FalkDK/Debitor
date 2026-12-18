@@ -3,7 +3,7 @@ from datetime import date
 import unittest
 from unittest.mock import patch,Mock
 import pandas as pd
-from prepayment_analysis import prepayment_view,latest_prepayments
+from debitor.analysis.prepayment_analysis import prepayment_view,latest_prepayments
 from test_screener import debtor_fixture,reference_fixture
 
 
@@ -89,7 +89,7 @@ class PrepaymentTests(unittest.TestCase):
     def test_ck93_sql_snapshots_and_same_day_corrections_are_transactional(self):
         from sqlalchemy import create_engine
         from sqlalchemy.orm import sessionmaker
-        import data_loader_sql as sql
+        import debitor.data.data_loader_sql as sql
         engine=create_engine('sqlite://')
         sql.Base.metadata.create_all(engine)
         xml=lambda amount:f'<ekstraordindfrielser><ekstraordindfrielse><isin>DK0009540981</isin><termin_dato>2027-01-01</termin_dato><indfrielses_beloeb>{amount}</indfrielses_beloeb></ekstraordindfrielse></ekstraordindfrielser>'
@@ -106,7 +106,7 @@ class PrepaymentTests(unittest.TestCase):
 
     def test_backfill_keeps_newest_correction_per_day_and_skips_non_data_news(self):
         from sqlalchemy import create_engine
-        import data_loader_sql as sql
+        import debitor.data.data_loader_sql as sql
         def item(date,url,title='Prepayments'):
             return dict(published=date,headline=title,attachment=[dict(mimetype='text/xml',fileName='CK93.xml',attachmentUrl=url)] if url else [])
         news=dict(results=dict(item=[item('2026-10-19 08:00:00','latest'),item('2026-10-12 08:00:00','original'),
@@ -119,9 +119,9 @@ class PrepaymentTests(unittest.TestCase):
             self.assertEqual(store.call_count,2)
 
     def test_question_and_tui_prepaid_followup_run_locally(self):
-        from debitor_cli import parser
-        from debitor_tui import create_app
-        from conversation import run_question
+        from debitor.cli import parser
+        from debitor.ui.debitor_tui import create_app
+        from debitor.queries.conversation import run_question
         from textual.widgets import Select,Input,Static
         async def check():
             app=create_app(parser().parse_args(['tui','--llm']),debtor_fixture())
@@ -141,13 +141,13 @@ class PrepaymentTests(unittest.TestCase):
                 self.assertFalse(app.comparison_frame.empty)
         # The TUI derives effective maturity from source fields on each refresh.
         bonds = reference().assign(maturity_date='2056-10-01')
-        with patch('debitor_cli.load_reference',return_value=bonds),patch('debitor_cli.load_prepayments',return_value=history()),patch('codex_queries.translate') as model:
+        with patch('debitor.cli.load_reference',return_value=bonds),patch('debitor.cli.load_prepayments',return_value=history()),patch('debitor.queries.codex_queries.translate') as model:
             asyncio.run(check())
             model.assert_not_called()
 
     def test_loading_error_waits_for_explicit_retry(self):
-        from debitor_cli import parser
-        from debitor_tui import create_app
+        from debitor.cli import parser
+        from debitor.ui.debitor_tui import create_app
         from textual.widgets import Select
         async def check(loader):
             app=create_app(parser().parse_args(['tui']),debtor_fixture());app.question='give me 5-56'
@@ -163,5 +163,5 @@ class PrepaymentTests(unittest.TestCase):
                 app.ensure_prepayments(force=True)
                 await app.workers.wait_for_complete()
                 self.assertEqual(loader.call_count,2)
-        with patch('debitor_cli.load_reference',return_value=reference()),patch('debitor_cli.load_prepayments',side_effect=RuntimeError('private connection details')) as loader:
+        with patch('debitor.cli.load_reference',return_value=reference()),patch('debitor.cli.load_prepayments',side_effect=RuntimeError('private connection details')) as loader:
             asyncio.run(check(loader))

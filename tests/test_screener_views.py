@@ -1,6 +1,6 @@
 import unittest
 import pandas as pd
-from screener_views import loan_breakdown, loan_size_breakdown, average_loan_sizes, result_table
+from debitor.ui.screener_views import loan_breakdown, loan_size_breakdown, average_loan_sizes, result_table
 
 
 class PresentationTests(unittest.TestCase):

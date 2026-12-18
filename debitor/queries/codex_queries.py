@@ -112,18 +112,18 @@ INPUT:\n''' + json.dumps(payload)
 
 
 def run_codex_question(question, debtors, defaults, previous=None):
-    from prepayment_queries import is_prepayment_question,run_prepayment_question
+    from debitor.queries.prepayment_queries import is_prepayment_question,run_prepayment_question
     if is_prepayment_question(question):
         return run_prepayment_question(question,debtors,defaults,previous)
-    from cashflow_queries import is_timing_question,run_timing_question
+    from debitor.queries.cashflow_queries import is_timing_question,run_timing_question
     if is_timing_question(question):
         return run_timing_question(question,debtors,defaults,previous)
-    from debitor_cli import query, load_reference
-    from conversation import describe_request, run_question
+    from debitor.cli import query, load_reference
+    from debitor.queries.conversation import describe_request, run_question
     plan = translate(question, defaults, previous)
     if plan['action']=='clarify':
         raise ValueError(plan['message'])
-    from query_filters import explicit_filters
+    from debitor.queries.query_filters import explicit_filters
     plan.update(explicit_filters(question))
     request = argparse.Namespace(**vars(defaults))
     for key in ['coupon','maturity','issuer','segment','share_denominator','min_outstanding','limit','rank_by','ascending']:

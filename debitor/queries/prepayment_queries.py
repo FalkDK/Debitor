@@ -33,8 +33,8 @@ def is_prepayment_ranking(text):
 
 
 def run_prepayment_ranking(text,debtors,defaults,previous=None):
-    from debitor_cli import parse_question
-    from query_filters import explicit_filters
+    from debitor.cli import parse_question
+    from debitor.queries.query_filters import explicit_filters
     payment,clean=parse_payment_date(text)
     if re.search(r'\b(?:drop|decline|decrease|relative)\b',clean,re.I):
         raise ValueError('Supported CK93 rankings are highest rate or largest positive weekly increase in percentage points.')
@@ -73,10 +73,10 @@ def run_prepayment_ranking(text,debtors,defaults,previous=None):
 
 def execute_prepayment_ranking(request,debtors):
     import pandas as pd
-    from debitor_cli import load_reference,load_prepayments
-    from reference_store import with_outstanding_fallback
-    from bond_analysis import select_bonds,ISSUERS
-    from prepayment_analysis import rank_prepayments
+    from debitor.cli import load_reference,load_prepayments
+    from debitor.data.reference_store import with_outstanding_fallback
+    from debitor.analysis.bond_analysis import select_bonds,ISSUERS
+    from debitor.analysis.prepayment_analysis import rank_prepayments
     reference=with_outstanding_fallback(load_reference(request),debtors)
     candidates=reference.copy()
     candidates['company']=candidates.issuer.replace(ISSUERS)
@@ -114,9 +114,9 @@ def run_prepayment_question(text,debtors,defaults,previous=None):
     if is_prepayment_ranking(text):
         return run_prepayment_ranking(text,debtors,defaults,previous)
     payment,text=parse_payment_date(text)
-    from conversation import run_question
-    from debitor_cli import query
-    from query_filters import explicit_filters
+    from debitor.queries.conversation import run_question
+    from debitor.cli import query
+    from debitor.queries.query_filters import explicit_filters
     overrides=explicit_filters(text)
     if overrides.get('segment') in ['business','private']:
         raise ValueError('CK93 contains whole-bond announcements, not private/business amounts. Ask for all segments; debtor-distribution queries support those segment filters.')
@@ -155,9 +155,9 @@ def run_prepayment_question(text,debtors,defaults,previous=None):
 
 
 def with_prepayment_summary(frame,debtors,defaults):
-    from debitor_cli import load_prepayments,load_reference
-    from reference_store import with_outstanding_fallback
-    from prepayment_analysis import prepayment_view,latest_prepayments
+    from debitor.cli import load_prepayments,load_reference
+    from debitor.data.reference_store import with_outstanding_fallback
+    from debitor.analysis.prepayment_analysis import prepayment_view,latest_prepayments
     reference=with_outstanding_fallback(load_reference(defaults),debtors)
     view=latest_prepayments(prepayment_view(load_prepayments(defaults),reference,frame['isin'].unique()))
     payment=getattr(defaults,'prepayment_payment',None)

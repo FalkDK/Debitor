@@ -4,8 +4,8 @@ import unittest
 from unittest.mock import patch,Mock
 import pandas as pd
 
-from maturity_reference import maturity_metadata,maturity_coverage
-from nykredit_reference import refresh_coupon_dates
+from debitor.data.maturity_reference import maturity_metadata,maturity_coverage
+from debitor.providers.nykredit_reference import refresh_coupon_dates
 
 
 class MaturityTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class MaturityTests(unittest.TestCase):
                 if isin=='bad':
                     raise ValueError('Missing date')
                 return '2030-07-01'
-            with patch('nykredit_reference.requests.get',return_value=Mock(content=b'xls')),patch('nykredit_reference.parse_last_coupon_date',side_effect=parse):
+            with patch('debitor.providers.nykredit_reference.requests.get',return_value=Mock(content=b'xls')),patch('debitor.providers.nykredit_reference.parse_last_coupon_date',side_effect=parse):
                 result=refresh_coupon_dates(frame,cache_path=path)
             self.assertEqual(result.last_coupon_date.iloc[:2].tolist(),['2030-01-01','2030-07-01'])
             self.assertTrue(pd.isna(result.last_coupon_date.iloc[2]))

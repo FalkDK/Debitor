@@ -4,10 +4,10 @@ import unittest
 
 import pandas as pd
 
-from bond_analysis import comparison, distribution, load_local_debtors, select_bonds
-from debitor_cli import parse_question
-from nasdaq_reference import parse_announcement
-from nykredit_reference import parse_catalogue
+from debitor.analysis.bond_analysis import comparison, distribution, load_local_debtors, select_bonds
+from debitor.cli import parse_question
+from debitor.providers.nasdaq_reference import parse_announcement
+from debitor.providers.nykredit_reference import parse_catalogue
 import json
 from html import escape
 
